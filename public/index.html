@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto Gmail Creator Server</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 540px; margin: 40px auto; padding: 0 16px; background: #0f172a; color: #e2e8f0; }
+    input, button { width: 100%; padding: 10px; margin: 8px 0; border-radius: 6px; border: 1px solid #334155; box-sizing: border-box; }
+    input { background: #1e293b; color: #fff; }
+    button { background: #3b82f6; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    pre { background: #020617; padding: 12px; border-radius: 6px; white-space: pre-wrap; font-size: 13px; }
+    img { max-width: 100%; border-radius: 6px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <h2>Gmail Creator (Render Pro)</h2>
+  <input id="username" placeholder="Desired username (without @gmail.com)" />
+  <input id="password" type="password" placeholder="Password (min 8 chars)" />
+  <input id="proxyUrl" placeholder="Optional proxy: http://user:pass@host:port" />
+  <input id="apiSecret" type="password" placeholder="API Secret (if set on Render)" />
+  <button onclick="startCreate()">Create Account</button>
+  <pre id="output">Ready.</pre>
+  <img id="shot" style="display:none" />
+  <script>
+    async function startCreate() {
+      const out = document.getElementById('output');
+      const shot = document.getElementById('shot');
+      shot.style.display = 'none';
+      out.textContent = 'Starting job...';
+      const res = await fetch('/api/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-secret': document.getElementById('apiSecret').value },
+        body: JSON.stringify({
+          username: document.getElementById('username').value.trim(),
+          password: document.getElementById('password').value,
+          proxyUrl: document.getElementById('proxyUrl').value.trim()
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) { out.textContent = JSON.stringify(data, null, 2); return; }
+      const timer = setInterval(async () => {
+        const s = await fetch('/api/status/' + data.jobId).then(r => r.json());
+        out.textContent = JSON.stringify({ status: s.status, logs: s.logs, result: s.result ? { ...s.result, screenshotBase64: undefined } : null }, null, 2);
+        if (s.status !== 'running') {
+          clearInterval(timer);
+          if (s.result?.screenshotBase64) {
+            shot.src = 'data:image/png;base64,' + s.result.screenshotBase64;
+            shot.style.display = 'block';
+          }
+        }
+      }, 2000);
+    }
+  </script>
+</body>
+</html>

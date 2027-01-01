@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: auto-gmail-creator
+    runtime: docker
+    plan: pro
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: HEADLESS
+        value: "true"
+      - key: PROXY_URL
+        sync: false
+      - key: SMS_API_KEY
+        sync: false
+      - key: SMS_SERVICE
+        value: "5sim"
+      - key: API_SECRET
+        sync: false
